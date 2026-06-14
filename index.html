@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script type="text/javascript" async
+        src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-MML-AM_CHTML">
+        </script>
+    <title>Towards a Theoretical Framework for Superclass Learning</title>
+    <script type="text/x-mathjax-config">
+        MathJax.Hub.Config({
+        tex2jax: {inlineMath: [['$', '$'], ['\\(', '\\)']]},
+        "HTML-CSS": { availableFonts: ["TeX"] },
+        TeX: { extensions: ["AMSmath.js", "AMSsymbols.js", "boldsymbol.js", "mhchem.js"] }
+        });
+    </script>
+
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+        body {
+            font-family: 'Georgia', serif;
+            line-height: 1.6;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        img {
+            max-width: 100%;
+            max-height: 100%;
+            height: auto;
+            width: auto;
+        }
+
+        .roman-numeral {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 16px;
+        }
+
+        header {
+            background-color: white;
+            padding: 30px 0;
+            color: white;
+            text-align: center;
+        }
+
+        h1 {
+            color: black;
+            font-size: 33px;
+            line-height: 1.2;
+            margin-bottom: 20px;
+        }
+
+        p {
+            color: #555;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        section {
+            margin: 40px 0;
+            padding: 20px;
+            background-color: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+
+        h2 {
+            color: #007BFF;
+            border-bottom: 2px solid #007BFF;
+            padding-bottom: 5px;
+            margin-bottom: 20px;
+        }
+
+        ul {
+            list-style-type: square;
+            margin-left: 20px;
+        }
+
+        code {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #f9f9f9;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            display: block;
+            overflow-x: auto;
+            margin-bottom: 20px;
+        }
+
+        figure {
+            margin: 20px 0;
+        }
+
+        figcaption {
+            color: #777;
+            font-style: italic;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        footer {
+            background-color: white;
+            padding: 20px 0;
+            color: white;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1 style="white-space: pre-line;">
+            Towards a Theoretical Framework for Superclass Learning
+        </h1>
+        <div class="author">
+            <p>Anonymous Authors</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <section id="abstract">
+            <h2>1. Abstract</h2>
+            <p>Superclass refers to a top-level semantic category that aggregates heterogeneous basic-level subclasses
+                via abstract correlations rather than shared low-level visual features, which distinguishes it from
+                conventional coarse-grained categories. This distinct property renders empirical recognition methods,
+                including large scale vision language models, insufficient for a principled understanding or reliable
+                control of superclass reasoning. Thus, the distinctive difficulties inherent to superclass learning
+                demand formal theoretical analysis. Accordingly, we propose a theoretical framework of Superclass
+                Learning (SUPER) to explore and exploit the fundamental principles of superclass generalization.
+                Specifically, our framework theoretically unveils the hierarchical intricacy of superclass learning and
+                discovers that superclass generalization is controlled by two measures: subclass alignment and
+                superclass divergence. Furthermore, SUPER explicitly reveals that jointly aligning subclasses and
+                diverging superclasses lead to reduced model complexity and stronger generalization. Guided by these
+                theoretical findings, we propose a contrastive-based representation enhancement method for superclass
+                learning. Experiments on nine datasets demonstrate that our method outperforms other contrastive-based
+                representation learning methods, validating the rationality and effectiveness of our theoretical
+                framework.</p>
+        </section>
+
+        <section id="problem">
+            <h2>2. Introduction & Problem Definition</h2>
+            <p>
+                In recent decades, basic-level or ordinary-grained categorization (e.g., cats vs. dogs, apples vs.
+                bananas) has been extensively studied and largely matured [1], [2]. In contrast, high-level or
+                super-coarse-grained visual categorization, where numerous basic-level categories share a single
+                abstract label, remains underexplored despite its prevalence in real-world applications. Consider refuse
+                sorting as an example. Four superclasses (kitchen waste, recyclable waste, hazardous waste, and other
+                waste) each aggregate diverse items such as rotten fruits, bones, eggshells, or plastic bottles. These
+                items share little low-level visual similarity but are unified by high-level semantic correlations. We
+                define this type of category as Superclass.
+            </p>
+            <p>
+                Superclass categorization inherently presents two essential challenges. First, superclasses possess
+                hierarchical structures, where a top-level superclass contains numerous latent heterogeneous subclasses.
+                Samples from different subclasses exhibit drastic visual discrepancies despite sharing the same
+                superclass label, e.g., kitchen waste covers vegetables, beverages, and fruits. Second, the smoothness
+                assumption in classic supervised learning, that visually similar samples belong to the same category,
+                completely collapses in superclass scenarios. As illustrated in Fig. 1, a real apple and a toy apple
+                share nearly identical appearances but belong to contradictory superclasses (kitchen waste vs.
+                recyclable waste). While current vision-language models (VLMs) can, in a considerable number of cases,
+                produce correct superclass predictions by leveraging broad textual knowledge, they still operate on
+                empirical correlations without any explicit theoretical guarantee. Neither traditional coarse-grained
+                methods [3], [4], [5] nor modern VLMs can explicitly model subclass alignment and superclass divergence,
+                leaving the intrinsic difficulty of superclass learning unaddressed. This gap urgently calls for a
+                systematic theoretical framework, which we develop in this paper.
+            </p>
+
+            <div style="display: flex; justify-content: center; flex-wrap: wrap;">
+                <div class="ablation-item" style="flex: 1; max-width: 60%; margin: 0 20px;">
+                    <img class="img_responsive" src="./waste-0317.svg" alt="refuse" style="width: 100%;">
+                    <figcaption style="text-align: center; margin-top: 8px;">Fig. 1. Illustration of the superclass
+                        scenario in refuse sorting, where each superclass inherently contains diverse and heterogeneous
+                        latent subclasses.</figcaption>
+                </div>
+            </div>
+            <p>
+                To tackle the challenges in superclass learning, we explore and exploit three essential issues: data
+                diversity decoupling, superclass generalization factors, and version space compactness. First, the
+                intrinsic diversity of superclass data, in particular its latent hierarchical categorization structure,
+                greatly increases the difficulty of classification. We decompose this diversity into two components:
+                intra-subclass heterogeneity and across-subclass variety. Our theoretical analysis shows that greater
+                subclass variety and stronger cross-subclass heterogeneity demand a more complex model, thereby
+                revealing superclass intricacy. Second, both intra-subclass variety and cross-subclass heterogeneity
+                render decision boundaries ambiguous. Motivated by contrastive learning, we map superclass data into a
+                representation space and identify two critical factors that govern generalization: subclass alignment
+                that pulls same subclasses together and superclass divergence that pushes distinct superclasses away. We
+                provide a theoretical proof that jointly optimizing these two factors enhances model generalization.
+                Third, achieving a compact version space [6] facilitates model convergence and leads to stronger
+                generalization. Many traditional vision methods adopt a two-stage pipeline that first identifies
+                subclasses and then assigns superclass labels. Such an approach typically yields a loose version space.
+                Even modern vision-language models, while not explicitly designed this way, often rely on implicit
+                subclass recognition, which suffers from a similar limitation. Our theoretical analysis reveals that
+                integrating subclass alignment and superclass divergence into a unified learning process produces a more
+                compact version space, thereby enhancing generalization performance.
+            </p>
+        </section>
+
+        <section id="main-results">
+            <h2>3. Theoretical Framework for Superclass Learning (SUPER)</h2>
+
+            <p>Generally, a superclass consists of various latent subclasses, each containing massive and heterogeneous
+                samples, which makes superclass classification and generalization unexpectedly challenging. In this
+                section, we establish a comprehensive theoretical framework for superclass learning (SUPER).
+                Specifically, SUPER discovers that the intricacy of superclass learning lies in its data diversity.
+                Next, we analyze superclass generalization by leveraging two key metrics: subclass alignment and
+                superclass divergence. Finally, SUPER unveils that a compact version space can be achieved by jointly
+                aligning subclasses and diverging superclasses.</p>
+            <ul>
+                <li>
+                    <span style="color: green;"><u>(<span class="roman-numeral">Subsection III-A</span>)</u></span>
+                    <span style="color: red;"> <strong>Data Diversity and Superclass Intricacy.</strong></span>
+                    <p>An essential characteristic of superclasses is that they are composed of massive and various
+                        latent subclasses. Why do traditional coarse-grained classification methods perform poorly on
+                        superclass data? One main reason is that superclasses are much more diverse than coarse-grained
+                        categories. Due to the hierarchical architecture of the superclass, its diversity can be
+                        decoupled into (1) the subclass variety within the superclass, and (2) the sample heterogeneity
+                        within each subclass. As intra-subclass heterogeneity and across-subclass variety grow, the
+                        superclass distribution becomes increasingly scattered and its classification boundary becomes
+                        highly complicated. Consequently, the classical assumption in machine learning that similar
+                        samples have similar labels no longer holds, rendering superclass learning much more intricate.
+                        To define the data diversity in superclass learning, we must characterize both the heterogeneity
+                        within subclasses and the variety across subclasses.
+                    </p>
+                    <div class="img" style="text-align:center">
+                        <img class="img_responsive" src="./def1.svg" alt="def1" style="margin:auto;max-width:60%">
+                        <figcaption>Fig. 3. Illustration of data diversity in superclass scenarios.
+                        </figcaption>
+                    </div>
+                </li>
+                <span style="color: red;"><u><strong>Definition 1 ($v(\delta)$-diversity):</strong></u></span> <span
+                    style="font-style: italic;">A superclass dataset D is called $v(\delta)$-diverse if there exists a
+                    positive constant $\delta$ such that among all the subclasses in D, there is a subset
+                    $S_{\delta}\subset\bigcup_{i,j}S_{i,j}$ in which the shortest relative distance between every pair
+                    of subclasses is less than $\delta$ and the ratio of $S_{\delta}$ is $v(\delta)$. $S_{\delta}$ is
+                    called the $\delta$-diverse subclasses. Specifically,</span>
+
+                $$
+                v(\delta)=\mathbb{P}\left[x\in S_{\delta},\forall S_{i,j},S_{k,l}\subset
+                S_{\delta},\frac{dist(S_{i,j},S_{k,l})}{\|\mu_{i,j}-\mu_{k,l}\|}\le\delta\right]
+                $$
+
+                <p style="font-style: italic;">
+                    where $\mu_{i,j}, \mu_{k,l}$ are subclass centers and $dist(S_{i,j},S_{k,l})$ is the distance
+                    between the closest elements within $S_{i,j}$ and $S_{k,l}$, that is,
+                    $dist(S_{i,j},S_{k,l})=\inf\|x-y\|$.
+                </p>
+
+                <p style="color: blue;">A smaller $\delta$ and a larger $v(\delta)$ correspond respectively to a higher
+                    heterogeneity within an individual subclass and a higher variety across subclasses. Without loss of
+                    generality, we assume each superclass contains at least one subclass that belongs to $S_{\delta}$.
+                    According to Definition 1, we can add more varied samples within a subclass to reduce $\delta$, and
+                    incorporate more diverse subclasses into the superclass to increase $v(\delta)$. When the data
+                    becomes more diverse, the decision boundary becomes ambiguous and the classification task becomes
+                    increasingly challenging, as is presented in the following theorem:
+                </p>
+
+                <span style="color: red;"><u><strong>Theorem 1:</strong></u></span> <span
+                    style="font-style: italic;">Suppose there is an encoder set $\mathcal{F}$, consisting of L-Lipschitz
+                    continuous encoders f. For any superclass dataset D with $v(\delta)$ diversity, if there exists a
+                    $f\in\mathcal{F}$ that can distinguish all diverse subclasses $S_{\delta}$ within D (i.e. the images
+                    of distinct superclasses under f should be orthogonal), then the following two bounds hold for
+                    D:</span>
+
+                $$
+                \delta>\frac{\sqrt{2}}{a \cdot L} \quad \text{and} \quad v(\delta) \le \left(\frac{b \cdot
+                L}{K^2m^2+K}\right)^{\frac{1}{d}}
+                $$
+
+                <span style="color: blue;">Theorem 1 states that, for a given model, if the intra-subclass heterogeneity
+                    $\delta$ or across-subclass variety $v(\delta)$ exceeds a certain threshold, the model will
+                    inevitably fail to classify the whole dataset. Meanwhile, as the numbers of superclasses K and
+                    subclasses m increase, this threshold for $v(\delta)$ tightens. This indicates that both the
+                    increment in intra-subclass heterogeneity and across-subclass variety make superclass learning much
+                    more intricate. Thereby, a more complicated model is required to handle superclasses with growing
+                    diversity.</span>
+
+                <li> <span style="color: green;"><u>(<span class="roman-numeral">Subsection III-B</span>)</u></span>
+                    <span style="color: red;"> <strong>Subclass Alignment and Superclass Divergence.</strong></span>
+                </li>
+                <p>Data diversity of superclasses may lead to extremely complicated classification boundaries in the
+                    original space. A feasible way is to encode the data into a representation space where superclass
+                    embeddings are enhanced, thus easier to be classified. This subsection discusses the essential
+                    properties this representation space should exhibit.</p>
+                <p>For ordinary-grained classification tasks, we aim the model to align all samples with the same label.
+                    However, for superclass data, due to its extreme diversity, it is exceedingly challenging to align
+                    the entire superclass. Instead of directly aligning the entire superclass, we disentangle the
+                    representation enhancement into (1) aligning heterogeneous samples within subclasses and (2)
+                    diverging subclasses with distinct superclass labels. Accordingly, we present the following two
+                    measures: subclass alignment and superclass divergence.</p>
+
+                <span style="color: red;"><u><strong>Definition 2 ($\epsilon$-align and subclass
+                            alignment):</strong></u></span> <span style="font-style: italic;">Given a superclass encoder
+                    f mapping the original samples into a new representation space. We call f can $\epsilon$-align a
+                    subclass $S_{i,j}$ if</span>
+                $$
+                diam(f(S_{i,j}))\le\epsilon.
+                $$
+                <p style="font-style: italic;">where diam() measures the diameter of a set. Furthermore, $S_{\epsilon}$
+                    denotes all the subclasses which can be $\epsilon$-aligned by the encoder:</p>
+                $$
+                S_{\epsilon} = \bigcup_{i\in[K]} \bigcup_{j\in[m_{i}]}S_{i,j}^* \quad \text{s.t., }
+                diam(f(S_{i,j}^*))\le\epsilon.
+                $$
+                <p style="font-style: italic;">Given a $v(\delta)$-diverse dataset D, $R_{\epsilon}$ denotes the ratio
+                    of diverse subclasses which f can not $\epsilon$-align:</p>
+                $$
+                R_{\epsilon}=1-\mathbb{P}[S_{\epsilon}\cap S_{\delta}].
+                $$
+
+                <p style="color: blue;">The model can $\epsilon$-align a subclass if it maps the entire subclass into a
+                    $\epsilon$-ball. According to Definition 2, $R_{\epsilon}$ is the proportion of diverse subclasses
+                    that the model fails to $\epsilon$-align. Thus, smaller $\epsilon$ and $R_{\epsilon}$ indicate the
+                    model's stronger aligning capability. Though subclass alignment is crucial for superclass encoders,
+                    merely aligning subclasses is insufficient for superclass classification. Besides alignment,
+                    subclasses belonging to distinct superclasses should be diverged as much as possible in the
+                    representation space. Otherwise, subclasses from different superclasses may collapse into the same
+                    center. Then, we define the concept of superclass divergence as follows.</p>
+
+                <span style="color: red;"><u><strong>Definition 3 (Superclass Divergence):</strong></u></span> <span
+                    style="font-style: italic;">The superclass divergence $\sigma$ of an encoder f is defined as the
+                    maximum inner product of each superclass pair in the representation space,</span>
+                $$
+                \sigma = \max_{i \neq j \in [K]} |\xi_i^T \xi_j|,
+                $$
+                <p style="font-style: italic;">where $\xi_{k}$ is the center of superclass k in the representation
+                    space: $\xi_{k}=\mathbb{E}_{x\in S_{k}}f(x)$.</p>
+
+                <p style="color: blue;">The superclass divergence $\sigma$ indicates the model's capacity to distinguish
+                    between superclasses. As $\sigma$ gets smaller, the superclass centers in the representation space
+                    become more diverged. $\sigma=0$ implies that all superclass centers are mutually orthogonal and
+                    perfectly separated.</p>
+                <div class="img" style="text-align:center">
+                    <img class="img_responsive" src="./def23-0309.svg" alt="def23" style="margin:auto;max-width:40%">
+                    <figcaption>Fig. 4. Illustration of subclass alignment ($R_{\epsilon}$) and superclass divergence
+                        ($\sigma$) in the representation space. Well-aligned and well-diverged samples have an explicit
+                        classification boundary.
+                    </figcaption>
+                </div>
+
+                <span style="color: red;"><u><strong>Theorem 2:</strong></u></span> <span
+                    style="font-style: italic;">Given a classifier $G_{f}$ with an encoder f, if the data diversity
+                    $v(\delta)$, subclass alignment $R_{\epsilon}$, superclass divergence $\sigma$ satisfy:</span>
+                $$
+                c_{1}\cdot R_{\epsilon}+c_{2}\cdot\sigma-c_{3}\cdot v(\delta)\le C,
+                $$
+                <p style="font-style: italic;">and other quadratic constraints (presented in Appendix G-B), then, the
+                    expectation of downstream classification error is upper-bounded:</p>
+                $$
+                Err(G_{f})=\sum_{k=1}^{K}\mathbb{P}[G_{f}(x)\ne k,x\in S_{k}]\le1-v(\delta)+R_{\epsilon},
+                $$
+                <p style="font-style: italic;">where $c_{1}$, $c_{2}$, $c_{3}$, C are positive constants decided by
+                    $\epsilon$ and $\delta$.</p>
+
+                <p style="color: blue;">Theorem 2 implies that improving the model's subclass alignment and increasing
+                    data diversity enhances generalization. If the constraint holds, the model's generalization error on
+                    superclass data will decrease linearly as $v(\delta)$ increases and $R_{\epsilon}$ decreases. Though
+                    data diversity $v(\delta)$ increases the intricacy of superclass classification, it is still
+                    beneficial for model generalization if subclass alignment and superclass divergence are ensured.
+                    Even if the model exhibits strong subclass alignment and the dataset is sufficiently diverse, poor
+                    superclass divergence (i.e., a large $\sigma$) can lead to the failure of generalization. In
+                    summary, high data diversity, sufficient subclass alignment, and explicit superclass divergence are
+                    all essential for strong model generalization.</p>
+                <div class="img" style="text-align:center">
+                    <img class="img_responsive" src="./thm2-0322.svg" alt="thm2" style="margin:auto;max-width:40%">
+                    <figcaption>Fig. 5. The relationship between data diversity and model generalization.</figcaption>
+                </div>
+
+                <li> <span style="color: green;"><u>(<span class="roman-numeral">Subsection III-C</span>)</u></span>
+                    <span style="color: red;"> <strong>Version Space of Superclass Learning.</strong></span>
+                </li>
+                <p>Suppose H is a hypothesis space, consisting of all possible parametrized models for a learning
+                    algorithm. Version space $V_{\mathcal{D}}(\mathcal{H})$ is a subset of the hypothesis space H which
+                    contains all models that correctly distinguishes D [72]. A smaller version space indicates stronger
+                    model generalization and is closely related to algorithm design. There are two feasible approaches
+                    in superclass algorithm design. (1) Step-wise method: aligning all subclasses first and then
+                    separating them into different superclasses, which is adopted by most existing coarse-grained
+                    classifications. (2) Joint method: simultaneously aligning subclasses and diverging superclasses.
+                    This subsection unveils that the second approach leads to a smaller version space and stronger model
+                    generalization.</p>
+
+                <span style="color: red;"><u><strong>Theorem 3:</strong></u></span> <span
+                    style="font-style: italic;">Let $\mathcal{H}_{1}$ and $\mathcal{H}_{2}$ be two hypothesis spaces for
+                    the joint and step-wise methods, respectively. Then, in the sense of isometry, for any superclass
+                    dataset D, we have</span>
+                $$
+                \mathcal{H}_{1}\subset\mathcal{H}_{2} \quad \text{and} \quad V_{\mathcal{D}}(\mathcal{H}_{1})\subset
+                V_{\mathcal{D}}(\mathcal{H}_{2}),
+                $$
+                <p style="font-style: italic;">where $V_{\mathcal{D}}(\mathcal{H}_{i})$ denotes the version space of
+                    $\mathcal{H}_i$ on D ($i=1,2$). $\mathcal{H}_{1}\subset\mathcal{H}_{2}$ means that $\mathcal{H}_{1}$
+                    can be isometrically embedded into a subspace of $\mathcal{H}_{2}$, which also implies that the
+                    cardinality of $\mathcal{H}_{2}$ is greater than that of $\mathcal{H}_{1}$.</p>
+
+                <div class="img" style="text-align:center">
+                    <img class="img_responsive" src="./hypo-0325-pm.svg" alt="hypo" style="margin:auto;max-width:40%">
+                    <figcaption> Fig. 6. Illustration of Theorem 3. The joint method achieves a more compact version
+                        space $V_{\mathcal{D}}(\mathcal{H}_{1})$ and improves model generalization.</figcaption>
+                </div>
+
+                <p></p>
+                <span style="color: red;"><u><strong>Corollary 3.1:</strong></u></span> <span
+                    style="font-style: italic;">For any number of samples N, the following inequality holds:</span>
+                $$
+                \Pi_{\mathcal{H}_{1}}(N)<\Pi_{\mathcal{H}_{2}}(N) $$ <p style="font-style: italic;">where
+                    $\Pi_{\mathcal{H}_{1}}(N)$ denotes the growth function of $\mathcal{H}_{1}$. The growth function
+                    measures the complexity of a learning model.</p>
+
+                    <p></p>
+                    <span style="color: red;"><u><strong>Corollary 3.2:</strong></u></span> <span
+                        style="font-style: italic;">For any superclass datasets D, the generalization bound of
+                        $\mathcal{H}_{1}$ is tighter than that of $\mathcal{H}_{2}$.</span>
+                    <p style="color: blue;">Corollary 3.1 verifies that jointly aligning subclasses and diverging
+                        superclasses lead to lower model complexity and better generalization. Furthermore,
+                        unnecessarily high complexity of $\mathcal{H}_{2}$ leads to larger generalization loss.</p>
+                    <div style="display: flex; justify-content: center; flex-wrap: wrap;">
+                        <div class="ablation-item" style="flex: 1; max-width: 40%; margin: 0 20px;">
+                            <img class="img_responsive" src="./error-0323.svg" alt="thm3" style="width: 100%;">
+                            <figcaption style="text-align: center; margin-top: 8px;">Fig. 7. Illustration of Corollary
+                                3.1. The joint method intrinsically restricts the hypothesis space to a lower
+                                complexity, effectively avoiding severe overfitting.</figcaption>
+                        </div>
+                    </div>
+                    </li>
+            </ul>
+        </section>
+
+        <section id="application">
+            <h2>4. Superclass Learning with Representation Enhancement (SURE)</h2>
+            <p>In this section, we propose a framework called SUperclass learning with Representation Enhancement
+                (SURE). Rather than relying on explicit subclass recognition, SURE jointly aligns subclasses and
+                diverges superclasses, achieving a compact version space and stronger generalization according to
+                Theorem 3. Generally speaking, SURE consists of three modules: (1) Feature reconstruction: mapping the
+                sample space $\mathcal{X}$ into the representation space $\mathcal{Z}$. (2) Representation enhancement:
+                achieving joint subclass alignment and superclass divergence in $\mathcal{Z}$. (3) Representation
+                decoding: generating labels by leveraging the enhanced representation in $\mathcal{Z}$.</p>
+
+            <ul>
+                <li><span style="color: green;"><u>(<span class="roman-numeral">Subsection IV-A</span>)</u></span> <span
+                        style="color: red;"><strong>Feature Reconstruction.</strong></span>
+                    <br>
+                    In SURE, feature reconstruction is realized by the cross-instance attention mechanism. Unlike the
+                    existing attention techniques [73], the cross-instance attention mechanism cares more about the
+                    relationship between representations of the instances, rather than the feature inside the instance.
+                    Given a batch of preliminary representations, the cross-attention mechanism computes pairwise
+                    interactions across the batch by taking the scaled dot-product $q_{i}k_{j}^{\top}/\sqrt{D}$ for all
+                    $i,j \in \{1,...,N\}$. The attention weights are then obtained by row-wise softmax normalization:
+                    $$
+                    a_{ij} = \frac{\exp(q_i k_j^{\top}/\sqrt{D})}{\sum_{k=1}^{N} \exp(q_i k_k^{\top}/\sqrt{D})}
+                    $$
+                    <span style="color: blue;">These weights govern the aggregation of value vectors: each reconstructed
+                        representation $z_{i}=\sum_{j=1}^{N}a_{ij}v_{j}$ retains the original dimensionality.</span>
+                    <br>
+                </li>
+
+                <li><span style="color: green;"><u>(<span class="roman-numeral">Subsection IV-B</span>)</u></span> <span
+                        style="color: red;"><strong>Representation Enhancement.</strong></span>
+                    <br>
+                    According to Theorem 2, the encoder's subclass alignment and superclass divergence are crucial for
+                    model generalization. In SURE, two losses are designed to jointly align subclasses and diverge
+                    superclasses.
+                    <br><br>
+
+                    1. <strong>Subclass Alignment Loss ($\mathcal{L}_{alg}$)</strong>: The primary challenge in aligning
+                    subclasses is that subclasses within a superclass are latent and implicit. To avoid subclass
+                    identification, we predefine anchor points in the feature space and pull subclasses within a common
+                    superclass to the same anchor.
+                    $$
+                    \mathcal{L}_{alg}=-\frac{1}{N}\sum_{i=1}^{N}\log\frac{\exp(s(z_{i},t(z_{i}))/\tau)}{\sum_{t\in
+                    T}\exp(s(z_{i},t)/\tau)}
+                    $$
+                    where N denotes the batch size, $s(\cdot,\cdot)$ is the cosine similarity function, T represents the
+                    set of all target anchors, and $t(z_{i})$ denotes the target anchor assigned to $z_{i}$.
+                    <br><br>
+                    2. <strong>Superclass Divergence Loss ($\mathcal{L}_{div}$)</strong>: Although $\mathcal{L}_{alg}$
+                    can align subclasses, its ability to diverge superclasses may be limited. If the anchors are not
+                    well pre-diverged, the subclasses from distinct superclasses may struggle to diverge. Therefore, we
+                    introduce another loss $\mathcal{L}_{div}$ to enhance the model's superclass divergence. We treat
+                    samples from distinct superclasses as negative pairs and samples from the same superclass as
+                    positive pairs. The goal is to push negative pairs apart in the representation space while pulling
+                    positive pairs closer together. By summing up all the losses of positive pairs and for a batch with
+                    size N, we can get the superclass divergence loss as:
+                    $$
+                    \mathcal{L}_{div}=\frac{1}{|S(z_{i})|-1}\sum_{i=1}^{N}\sum_{z^{+}\in
+                    S(z_{i})\setminus\{z_{i}\}}l(z_{i},z^{+})
+                    $$
+                    where
+                    $l(z_{i},z^{+})=-\log\frac{\exp(\frac{s(z_{i},z^{+})}{\tau})}{\exp(\frac{s(z_{i},z^{+})}{\tau})+\sum_{z^{-}\notin
+                    S(z_{i})}\exp(\frac{s(z_{i},z^{-})}{\tau})}$.
+                    <br>
+                </li>
+
+                <li><span style="color: green;"><u>(<span class="roman-numeral">Subsection IV-C</span>)</u></span> <span
+                        style="color: red;"><strong>Representation Decoding.</strong></span>
+                    <br>
+                    After representation enhancement, a linear probe decodes representations into the label space
+                    containing predicted probabilities $\{p_{1},...,p_{N}\}$. Here we use the cross-entropy loss
+                    $\mathcal{L}_{ce}$:
+                    $$
+                    \mathcal{L}_{ce}=-\frac{1}{N}\sum_{i=1}^{N}\sum_{k=1}^{K}(y_{i})_{k}\log(p_{i})_{k}
+                    $$
+                    We combine $\mathcal{L}_{alg}$, $\mathcal{L}_{div}$ and $\mathcal{L}_{ce}$ and formulate the final
+                    loss for SURE:
+                    $$
+                    \mathcal{L}_{SURE} = (1 - \alpha)\mathcal{L}_{ce} + \alpha \mathcal{L}_{div} + \lambda
+                    \mathcal{L}_{alg}, \quad \alpha, \lambda \in (0, 1)
+                    $$
+                    The three sub-losses serve different purposes: $\mathcal{L}_{div}$ focuses on superclass divergence,
+                    $\mathcal{L}_{alg}$ focuses on the subclass alignment, while $\mathcal{L}_{ce}$ adjusts the final
+                    probability decoding.
+
+                    <div class="img" style="text-align:center">
+                        <img class="img_responsive" src="./model.svg" alt="SURE module"
+                            style="margin:auto;max-width:50%">
+                        <figcaption>Fig. 8. Illustration of SURE. The images first generate representations through a
+                            CNN, then mix with each other in a trainable cross-instance attention module for
+                            reconstruction.
+                        </figcaption>
+                    </div>
+                    <br>
+                </li>
+
+                <li><span style="color: green;"><u>(<span class="roman-numeral">Subsection IV-D</span>)</u></span> <span
+                        style="color: red;"><strong>Generalization Analysis of $\mathcal{L}_{SURE}$.</strong></span>
+                    <br>
+                    We further analyze the generalization bound for $\mathcal{L}_{SURE}$. According to SUPER, subclass
+                    alignment and superclass divergence are crucial for model generalization. Consequently, we prove
+                    that in $\mathcal{L}_{SURE}$, $\mathcal{L}_{alg}$ can improve the alignment inside subclasses, while
+                    $\mathcal{L}_{div}$ is a regularizer enhancing the divergence of superclasses.
+                    <br><br>
+                    <span style="color: red;"><u><strong>Theorem 4:</strong></u></span> <span
+                        style="font-style: italic;">For any fixed $\epsilon>0$, the subclass alignment $R_{\epsilon}$
+                        can be bounded by $\mathcal{L}_{alg}$. Specifically,</span>
+                    $$
+                    R_{\epsilon}^2 \le \eta(\epsilon) \cdot \mathcal{L}_{alg}
+                    $$
+                    where $\eta(\epsilon)$ is a positive constant.
+                    <br><br>
+                    <span style="color:red;"><strong><u>Theorem 5:</u></strong></span> <span
+                        style="font-style: italic;">Given a $v(\delta)$-diverse superclass dataset and any positive
+                        constant $\epsilon$, the superclass divergence $\sigma$ can be bounded by $\mathcal{L}_{div}$.
+                        Specifically,</span>
+                    $$
+                    \sigma \le \log\left(\exp\{C'\mathcal{L}_{div} + T(\delta, v(\delta), \epsilon)\} - \exp(1 -
+                    2\epsilon - a\cdot L\delta)\right)
+                    $$
+                    where $T(\delta,v(\delta),\epsilon)$ is a non-negative term, while a, L, $C'$ are positive
+                    constants. These two theorems verify that $\mathcal{L}_{SURE}$ enhances both the subclass alignment
+                    and superclass divergence of the representation space, hence guaranteeing the generalization of SURE
+                    according to Theorem 2.
+                </li>
+            </ul>
+        </section>
+
+        <section id="experiment-results">
+            <h2>5. Experiment</h2>
+            <p>In this section, we conduct extensive experiments on several artificially reorganized superclass datasets
+                and real-world datasets to demonstrate the effectiveness of our proposed approach, SURE.</p>
+            <ul>
+                <li>
+                    <span style="color: green;"><u>(<span class="roman-numeral">Subsection V-A</span>)</u></span> <span
+                        style="color: red;"> <strong>Experiment Setup & Datasets.</strong></span> The artificially
+                    reorganized superclass datasets are from three benchmarks, CIFAR-100 [77], mini-ImageNet [75] and
+                    VOC [76]. We also adapt CIFAR-10 [77] for better visual clarity. As for the real-world datasets, we
+                    use FMoW [78], Adience [79] and Image Aesthetic dataset [80].
+                    <p>In our experiments, superclass datasets are artificially constructed by integrating the initial
+                        classes, just as illustrated in Fig. 10. To be concrete, We reorganize the 100 classes of
+                        CIFAR-100 into 3 superclasses, 4 superclasses, and 7 superclasses respectively, forming three
+                        distinct superclass datasets, CIFAR-100-3, CIFAR-100-4, and CIFAR-100-7. For mini-ImageNet and
+                        VOC, we reorganize their subclasses into 2 superclasses based on life form. For FMoW, we drop
+                        the original labels and aim to predict the geographical location of the images. For Adience, we
+                        utilize the age groups as the superclass labels. For Image Aesthetic dataset, we use the median
+                        rank of five absolute rating scales judged by at least five examiners as ground truth.</p>
+
+                    <div class="img" style="text-align:center">
+                        <img class="img_responsive" src="./dataset.svg" alt="Construction"
+                            style="margin:auto;max-width:50%">
+                        <figcaption>Fig. 10. Illustration of superclass construction. We integrate the initial class
+                            labels of the original dataset to superclass labels, according to field knowledge.
+                        </figcaption>
+                    </div>
+                </li>
+
+                <li>
+                    <span style="color: green;"><u>(<span class="roman-numeral">Subsection V-B</span>)</u></span> <span
+                        style="color: red;"> <strong>Accuracy on Artificially Reorganized Datasets.</strong></span>
+                    <div class="img" style="text-align:center">
+                        <img class="img_responsive" src="./artificial_dataset_results.png" alt="Artificial results"
+                            style="margin:auto;max-width:80%">
+                        <figcaption>TABLE III: ACCURACY ON ARTIFICIALLY REORGANIZED DATASETS. SURE achieves the best
+                            performance among the baselines in most cases.</figcaption>
+                    </div>
+                </li>
+
+                <li>
+                    <span style="color: green;"><u>(<span class="roman-numeral">Subsection V-B</span>)</u></span> <span
+                        style="color: red;"> <strong>Accuracy on Real World Datasets.</strong></span>
+                    <div class="img" style="text-align:center">
+                        <img class="img_responsive" src="./real_world_results.png" alt="Real world results"
+                            style="margin:auto;max-width:60%">
+                        <figcaption>TABLE IV: ACCURACY ON REAL WORLD DATASETS. SURE outperforms the compared methods on
+                            most selected real world datasets.</figcaption>
+                    </div>
+                </li>
+
+                <li>
+                    <span style="color: green;"><u>(<span class="roman-numeral">Subsection V-B</span>)</u></span> <span
+                        style="color: red;"> <strong>Comparison with CLIP model.</strong></span>
+                    <div class="img" style="text-align:center">
+                        <img class="img_responsive" src="./clip-results.png" alt="CLIP results"
+                            style="margin:auto;max-width:60%">
+                        <figcaption>TABLE V: ACCURACY OF CLIP MODEL. SURE is much more applicable in general superclass
+                            problems beyond CLIP's training domain.</figcaption>
+                    </div>
+                </li>
+
+                <li>
+                    <span style="color: green;"><u>(<span class="roman-numeral">Subsection V-C</span>)</u></span> <span
+                        style="color: red;"> <strong>Visualization.</strong></span>
+                    <div class="img" style="text-align:center">
+                        <img class="img_responsive" src="./cifar10.png" alt="t-SNE visualization"
+                            style="margin:auto;max-width:60%">
+                        <figcaption>Fig. 11. Visualization results by t-SNE. Reconstructed feature structures become
+                            increasingly organized and distinct from 0 to 200 epochs.</figcaption>
+                    </div>
+                </li>
+
+                <li>
+                    <span style="color: green;"><u>(<span class="roman-numeral">Subsection V-D,E,F</span>)</u></span>
+                    <span style="color: red;"> <strong>Ablation Studies and Sensitivity Analysis.</strong></span>
+                    <p>We perform systematic studies regarding hyperparameters $\alpha$ and $\lambda$ evaluated on
+                        CIFAR-100-7, scaling batch size constraints, ablation tracking of individual loss components,
+                        and testing robust cross-backbone performance from ResNet-18 up to ResNet-152 architectures.</p>
+                </li>
+                <div class="ablation-studies" style="margin-top: 20px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap;">
+                        <div class="ablation-item" style="flex: 1; min-width: 30%; margin: 0 5px;">
+                            <img class="img_responsive" src="./alpha.png" alt="Alpha analysis" style="width: 100%;">
+                            <figcaption style="text-align: center; margin-top: 8px;">TABLE VII: SENSITIVITY ANALYSIS OF
+                                $\alpha$</figcaption>
+                        </div>
+                        <div class="ablation-item" style="flex: 1; min-width: 30%; margin: 0 5px;">
+                            <img class="img_responsive" src="./lambda.png" alt="Lambda analysis" style="width: 100%;">
+                            <figcaption style="text-align: center; margin-top: 8px;">TABLE VIII: SENSITIVITY ANALYSIS OF
+                                $\lambda$</figcaption>
+                        </div>
+                        <div class="ablation-item" style="flex: 1; min-width: 30%; margin: 0 5px;">
+                            <img class="img_responsive" src="./batch.png" alt="Batch analysis" style="width: 100%;">
+                            <figcaption style="text-align: center; margin-top: 8px;">TABLE IX: SENSITIVITY ANALYSIS OF
+                                BATCH SIZE</figcaption>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: center; flex-wrap: wrap;">
+                        <div class="ablation-item" style="flex: 1; max-width: 45%; margin: 0 5px;">
+                            <img class="img_responsive" src="./loss.png" alt="Ablation components" style="width: 100%;">
+                            <figcaption style="text-align: center; margin-top: 8px;">TABLE X: ABLATION STUDY ON SURE
+                            </figcaption>
+                        </div>
+                        <div class="ablation-item" style="flex: 1; max-width: 45%; margin: 0 5px;">
+                            <img class="img_responsive" src="./backbone.png" alt="Backbone analysis"
+                                style="width: 100%;">
+                            <figcaption style="text-align: center; margin-top: 8px;">TABLE VI: ROBUSTNESS RESEARCH OF
+                                SURE ON DIFFERENT BACKBONES</figcaption>
+                        </div>
+                    </div>
+                </div>
+            </ul>
+        </section>
+
+        <section id="conclusions">
+            <h2>6. Conclusion</h2>
+            <p>In this study, we formalize superclass learning, an image representation task with high-level semantic
+                abstraction, as distinct from conventional coarse-grained categorization. To fill this analytical void,
+                we propose SUPER, a theoretical framework that decouples data diversity into intra-subclass
+                heterogeneity and across-subclass variety, revealing that subclass alignment and superclass divergence
+                jointly govern generalization and compact the version space. Guided by SUPER, we develop SURE, which
+                uses cross-instance attention and auxiliary losses to enhance superclass representations, supported by a
+                rigorous generalization bound. Extensive experiments on nine datasets show that SURE outperforms
+                coarse-grained and contrastive methods, often surpassing CLIP. Future work will extend superclass
+                learning to semi-supervised, active, and class-incremental settings.</p>
+        </section>
+
+        <section id="code">
+            <h2>7. Code</h2>
+            <p>Access our research codebase is <a
+                    href="https://github.com/anonymous-researcher-0613/codebase"
+                    target="_blank">here.</a>
+            </p>
+        </section>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.10.2/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+
+</body>
+
+</html>
